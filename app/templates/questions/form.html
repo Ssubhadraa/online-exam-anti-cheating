@@ -1,0 +1,92 @@
+{% extends "layouts/base.html" %}
+{% block title %}{{ 'Edit' if question else 'New' }} Question{% endblock %}
+{% block content %}
+<h1>{{ 'Edit' if question else 'New' }} Question</h1>
+
+<form method="post" class="form" id="question-form">
+    <label for="subject_id">Subject</label>
+    <select id="subject_id" name="subject_id" required>
+        {% for subject in subjects %}
+        <option value="{{ subject.id }}" {% if question and question.subject_id == subject.id %}selected{% endif %}>{{ subject.name }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="type">Type</label>
+    <select id="type" name="type" required>
+        <option value="mcq" {% if question and question.type == 'mcq' %}selected{% endif %}>Multiple Choice</option>
+        <option value="true_false" {% if question and question.type == 'true_false' %}selected{% endif %}>True / False</option>
+    </select>
+
+    <label for="text">Question Text</label>
+    <textarea id="text" name="text" rows="4" required>{% if question %}{{ question.text }}{% endif %}</textarea>
+
+    <div id="mcq-options" class="option-group">
+        <h3>Options</h3>
+        {% for key in ['A', 'B', 'C', 'D'] %}
+        {% set opt = question.options|selectattr('option_key', 'equalto', key)|first if question else none %}
+        <label for="option_{{ key }}">Option {{ key }}</label>
+        <input type="text" id="option_{{ key }}" name="option_{{ key }}" value="{{ opt.option_text if opt else '' }}">
+        {% endfor %}
+    </div>
+
+    <div id="tf-options" class="option-group" style="display:none">
+        <p>Student will choose True or False.</p>
+    </div>
+
+    <label for="correct_answer">Correct Answer</label>
+    <select id="correct_answer" name="correct_answer" required>
+        <option value="A">A</option>
+        <option value="B">B</option>
+        <option value="C">C</option>
+        <option value="D">D</option>
+        <option value="TRUE">TRUE</option>
+        <option value="FALSE">FALSE</option>
+    </select>
+
+    <label for="difficulty">Difficulty</label>
+    <select id="difficulty" name="difficulty">
+        {% for d in ['easy', 'medium', 'hard'] %}
+        <option value="{{ d }}" {% if question and question.difficulty == d %}selected{% endif %}>{{ d|capitalize }}</option>
+        {% endfor %}
+    </select>
+
+    <label for="topic">Topic</label>
+    <input type="text" id="topic" name="topic" value="{{ question.topic if question and question.topic else '' }}">
+
+    <label for="points">Points</label>
+    <input type="number" id="points" name="points" min="1" value="{{ question.points if question else 1 }}">
+
+    <button type="submit" class="btn btn-primary">Save Question</button>
+    <a class="btn" href="{{ url_for('questions.list_questions') }}">Cancel</a>
+</form>
+
+<script>
+(function () {
+    const typeSelect = document.getElementById('type');
+    const correctSelect = document.getElementById('correct_answer');
+    const mcqOptions = document.getElementById('mcq-options');
+    const tfOptions = document.getElementById('tf-options');
+    const savedCorrect = '{{ question.correct_answer if question else "A" }}';
+
+    function updateTypeUI() {
+        const isMcq = typeSelect.value === 'mcq';
+        mcqOptions.style.display = isMcq ? 'block' : 'none';
+        tfOptions.style.display = isMcq ? 'none' : 'block';
+        Array.from(correctSelect.options).forEach(opt => {
+            const isTf = opt.value === 'TRUE' || opt.value === 'FALSE';
+            opt.hidden = isMcq ? isTf : !isTf;
+        });
+        if (isMcq && (correctSelect.value === 'TRUE' || correctSelect.value === 'FALSE')) {
+            correctSelect.value = 'A';
+        }
+        if (!isMcq && !['TRUE', 'FALSE'].includes(correctSelect.value)) {
+            correctSelect.value = 'TRUE';
+        }
+    }
+
+    typeSelect.addEventListener('change', updateTypeUI);
+    if (savedCorrect) correctSelect.value = savedCorrect;
+    updateTypeUI();
+})();
+</script>
+{% endblock %}

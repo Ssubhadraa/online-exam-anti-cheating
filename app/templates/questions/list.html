@@ -1,0 +1,61 @@
+{% extends "layouts/base.html" %}
+{% block title %}Question Bank{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Question Bank</h1>
+    <a class="btn btn-primary" href="{{ url_for('questions.create_question') }}">Add Question</a>
+</div>
+
+<form class="filter-bar" method="get">
+    <select name="subject_id">
+        <option value="">All Subjects</option>
+        {% for subject in subjects %}
+        <option value="{{ subject.id }}" {% if filters.subject_id == subject.id %}selected{% endif %}>{{ subject.name }}</option>
+        {% endfor %}
+    </select>
+    <select name="difficulty">
+        <option value="">All Difficulties</option>
+        {% for d in ['easy', 'medium', 'hard'] %}
+        <option value="{{ d }}" {% if filters.difficulty == d %}selected{% endif %}>{{ d|capitalize }}</option>
+        {% endfor %}
+    </select>
+    <input type="text" name="topic" placeholder="Topic" value="{{ filters.topic or '' }}">
+    <button type="submit" class="btn">Filter</button>
+</form>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Subject</th>
+            <th>Type</th>
+            <th>Text</th>
+            <th>Difficulty</th>
+            <th>Topic</th>
+            <th>Points</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for q in questions %}
+        <tr>
+            <td>{{ q.id }}</td>
+            <td>{{ q.subject.name }}</td>
+            <td>{{ q.type }}</td>
+            <td>{{ q.text[:80] }}{% if q.text|length > 80 %}...{% endif %}</td>
+            <td>{{ q.difficulty }}</td>
+            <td>{{ q.topic or '—' }}</td>
+            <td>{{ q.points }}</td>
+            <td>
+                <a class="btn btn-sm" href="{{ url_for('questions.edit_question', question_id=q.id) }}">Edit</a>
+                <form method="post" action="{{ url_for('questions.delete_question', question_id=q.id) }}" style="display:inline" onsubmit="return confirm('Delete this question?')">
+                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">No questions found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

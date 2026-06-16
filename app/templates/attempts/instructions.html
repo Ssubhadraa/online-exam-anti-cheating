@@ -1,0 +1,32 @@
+{% extends "layouts/base.html" %}
+{% block title %}Exam Instructions{% endblock %}
+{% block content %}
+<div class="instructions-card">
+    <h1>{{ exam.title }}</h1>
+    <p class="subtitle">{{ exam.subject.name }} · {{ exam.duration_minutes }} minutes · {{ exam.question_count }} questions</p>
+
+    <div class="rules-box">
+        <h2>Exam Rules</h2>
+        <ul>
+            <li>You have <strong>{{ exam.duration_minutes }} minutes</strong> once you begin. The timer is controlled by the server.</li>
+            <li>Do not switch tabs or leave the exam window. Maximum allowed violations: <strong>{{ exam.max_tab_switches }}</strong>.</li>
+            <li>After {{ exam.max_tab_switches }} violations, your exam will be auto-submitted.</li>
+            <li>Answers auto-save every 30 seconds and when you select an option.</li>
+            <li>Fullscreen mode is recommended for the best experience.</li>
+            <li>You may only attempt this exam once.</li>
+        </ul>
+        {% if exam.description %}
+        <h3>Additional Instructions</h3>
+        <p>{{ exam.description }}</p>
+        {% endif %}
+    </div>
+
+    <form method="post" class="form">
+        <label class="checkbox-label">
+            <input type="checkbox" name="accept" value="yes" required>
+            I have read and agree to the exam rules
+        </label>
+        <button type="submit" class="btn btn-primary btn-lg">Begin Exam</button>
+    </form>
+</div>
+{% endblock %}

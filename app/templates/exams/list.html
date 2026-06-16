@@ -1,0 +1,50 @@
+{% extends "layouts/base.html" %}
+{% block title %}Exams{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Exams</h1>
+    <a class="btn btn-primary" href="{{ url_for('exams.create_exam') }}">Create Exam</a>
+</div>
+
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Subject</th>
+            <th>Duration</th>
+            <th>Questions</th>
+            <th>Passing %</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for exam in exams %}
+        <tr>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.subject.name }}</td>
+            <td>{{ exam.duration_minutes }} min</td>
+            <td>{{ exam.question_count }}</td>
+            <td>{{ exam.passing_score }}%</td>
+            <td><span class="badge badge-{{ exam.status }}">{{ exam.status }}</span></td>
+            <td class="action-cell">
+                <a class="btn btn-sm" href="{{ url_for('exams.edit_exam', exam_id=exam.id) }}">Edit</a>
+                <a class="btn btn-sm" href="{{ url_for('exams.analytics', exam_id=exam.id) }}">Analytics</a>
+                <a class="btn btn-sm" href="{{ url_for('exams.export_csv', exam_id=exam.id) }}">CSV</a>
+                {% if exam.status == 'draft' %}
+                <form method="post" action="{{ url_for('exams.publish_exam', exam_id=exam.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm btn-primary">Publish</button>
+                </form>
+                {% elif exam.status == 'published' %}
+                <form method="post" action="{{ url_for('exams.unpublish_exam', exam_id=exam.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm">Unpublish</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">No exams yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

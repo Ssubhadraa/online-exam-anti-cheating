@@ -1,0 +1,80 @@
+{% extends "layouts/base.html" %}
+{% block title %}Analytics — {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Analytics: {{ exam.title }}</h1>
+    <a class="btn" href="{{ url_for('exams.export_csv', exam_id=exam.id) }}">Export CSV</a>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-value">{{ class_avg if class_avg is not none else '—' }}%</span>
+        <span class="stat-label">Class Average</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ attempt_count }}</span>
+        <span class="stat-label">Graded Attempts</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ exam.passing_score }}%</span>
+        <span class="stat-label">Passing Score</span>
+    </div>
+</div>
+
+<h2>Score Distribution</h2>
+<div class="distribution-bars">
+    {% for range_label, count in distribution.items() %}
+    <div class="bar-row">
+        <span class="bar-label">{{ range_label }}%</span>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ (count / attempt_count * 100) if attempt_count else 0 }}%"></div></div>
+        <span class="bar-count">{{ count }}</span>
+    </div>
+    {% endfor %}
+</div>
+
+<h2>Question Difficulty</h2>
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Question</th>
+            <th>% Correct</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for stat in question_stats %}
+        <tr>
+            <td>{{ stat.id }}</td>
+            <td>{{ stat.text[:100] }}{% if stat.text|length > 100 %}...{% endif %}</td>
+            <td>{{ stat.pct_correct }}%</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3">No graded attempts yet.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h2>Violation Summary</h2>
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Student</th>
+            <th>Violations</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for attempt, user in violation_summary %}
+        <tr>
+            <td>{{ user.full_name }}</td>
+            <td>{{ attempt.violation_count }}</td>
+            <td>{{ attempt.status }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3">No violations recorded.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<a class="btn" href="{{ url_for('exams.list_exams') }}">Back to Exams</a>
+{% endblock %}

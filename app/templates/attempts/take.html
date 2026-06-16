@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ exam.title }} — Exam</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="exam-body">
+<noscript>
+    <div class="noscript-gate">
+        <h1>JavaScript Required</h1>
+        <p>This exam requires JavaScript for the timer, auto-save, and anti-cheating features. Please enable JavaScript and reload.</p>
+    </div>
+</noscript>
+
+<div id="exam-app" class="exam-app" data-attempt-id="{{ attempt.id }}" data-max-violations="{{ exam.max_tab_switches }}">
+    <header class="exam-header">
+        <div class="exam-title">{{ exam.title }}</div>
+        <div class="exam-timer {{ timer_color }}" id="exam-timer" data-total-seconds="{{ total_seconds }}">
+            <span id="timer-display">--:--</span>
+        </div>
+        <div class="save-indicator" id="save-indicator">Saved</div>
+        <button type="button" class="btn btn-primary" id="submit-exam-btn">Submit Exam</button>
+    </header>
+
+    <div class="exam-layout">
+        <aside class="question-nav">
+            <h3>Questions</h3>
+            <div class="nav-grid">
+                {% for aq in attempt_questions %}
+                <button type="button" class="nav-btn {% if answers.get(aq.question_id) %}answered{% endif %}"
+                        data-index="{{ loop.index0 }}" data-question-id="{{ aq.question_id }}">
+                    {{ loop.index }}
+                </button>
+                {% endfor %}
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+            </div>
+            <p class="progress-text" id="progress-text">0 / {{ attempt_questions|length }} answered</p>
+        </aside>
+
+        <main class="question-panel">
+            {% for aq in attempt_questions %}
+            <section class="question-card {% if loop.first %}active{% endif %}" data-index="{{ loop.index0 }}" data-question-id="{{ aq.question_id }}">
+                <div class="question-meta">Question {{ loop.index }} of {{ attempt_questions|length }}</div>
+                <h2 class="question-text">{{ aq.question.text }}</h2>
+
+                <div class="answer-options">
+                    {% if aq.question.type == 'mcq' %}
+                        {% set option_map = {} %}
+                        {% for opt in aq.question.options %}
+                            {% set _ = option_map.update({opt.option_key: opt.option_text}) %}
+                        {% endfor %}
+                        {% set display_keys = aq.shuffled_options or ['A','B','C','D'] %}
+                        {% for key in display_keys %}
+                        <label class="option-label">
+                            <input type="radio" name="q_{{ aq.question_id }}" value="{{ key }}"
+                                   {% if answers.get(aq.question_id) == key %}checked{% endif %}>
+                            <span><strong>{{ key }}.</strong> {{ option_map[key] }}</span>
+                        </label>
+                        {% endfor %}
+                    {% elif aq.question.type == 'true_false' %}
+                        {% for val in ['TRUE', 'FALSE'] %}
+                        <label class="option-label">
+                            <input type="radio" name="q_{{ aq.question_id }}" value="{{ val }}"
+                                   {% if answers.get(aq.question_id) == val %}checked{% endif %}>
+                            <span>{{ val|capitalize }}</span>
+                        </label>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="question-actions">
+                    {% if not loop.first %}
+                    <button type="button" class="btn nav-prev" data-index="{{ loop.index0 }}">Previous</button>
+                    {% endif %}
+                    {% if not loop.last %}
+                    <button type="button" class="btn btn-primary nav-next" data-index="{{ loop.index0 }}">Next</button>
+                    {% endif %}
+                </div>
+            </section>
+            {% endfor %}
+        </main>
+    </div>
+</div>
+
+<div id="violation-modal" class="modal hidden">
+    <div class="modal-content">
+        <h2 id="violation-title">Warning</h2>
+        <p id="violation-message"></p>
+        <button type="button" class="btn btn-primary" id="violation-dismiss">I Understand</button>
+    </div>
+</div>
+
+<div id="submit-modal" class="modal hidden">
+    <div class="modal-content">
+        <h2>Submit Exam?</h2>
+        <p>Are you sure you want to submit? You cannot change answers after submission.</p>
+        <button type="button" class="btn" id="cancel-submit">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirm-submit">Submit</button>
+    </div>
+</div>
+
+<script>
+    window.EXAM_CONFIG = {
+        attemptId: {{ attempt.id }},
+        secondsRemaining: {{ seconds_remaining }},
+        totalSeconds: {{ total_seconds }},
+        maxViolations: {{ exam.max_tab_switches }},
+        timeRemainingUrl: "{{ url_for('attempts.time_remaining', attempt_id=attempt.id) }}",
+        saveAnswersUrl: "{{ url_for('attempts.save_answers', attempt_id=attempt.id) }}",
+        violationsUrl: "{{ url_for('attempts.log_violation', attempt_id=attempt.id) }}",
+        submitUrl: "{{ url_for('attempts.submit_exam', attempt_id=attempt.id) }}",
+        resultUrl: "{{ url_for('attempts.result', attempt_id=attempt.id) }}"
+    };
+</script>
+<script src="{{ url_for('static', filename='js/exam-timer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/anti-cheat.js') }}"></script>
+<script>
+(function () {
+    const cards = document.querySelectorAll('.question-card');
+    const navBtns = document.querySelectorAll('.nav-btn');
+    let currentIndex = 0;
+
+    function showQuestion(index) {
+        currentIndex = index;
+        cards.forEach((c, i) => c.classList.toggle('active', i === index));
+        navBtns.forEach((b, i) => b.classList.toggle('current', i === index));
+    }
+
+    navBtns.forEach(btn => {
+        btn.addEventListener('click', () => showQuestion(parseInt(btn.dataset.index, 10)));
+    });
+
+    document.querySelectorAll('.nav-next').forEach(btn => {
+        btn.addEventListener('click', () => showQuestion(parseInt(btn.dataset.index, 10) + 1));
+    });
+    document.querySelectorAll('.nav-prev').forEach(btn => {
+        btn.addEventListener('click', () => showQuestion(parseInt(btn.dataset.index, 10) - 1));
+    });
+
+    function collectAnswers() {
+        const answers = {};
+        cards.forEach(card => {
+            const qid = card.dataset.questionId;
+            const selected = card.querySelector(`input[name="q_${qid}"]:checked`);
+            if (selected) answers[qid] = selected.value;
+        });
+        return answers;
+    }
+
+    function updateProgress() {
+        const answers = collectAnswers();
+        const total = cards.length;
+        const answered = Object.keys(answers).length;
+        document.getElementById('progress-fill').style.width = `${(answered / total) * 100}%`;
+        document.getElementById('progress-text').textContent = `${answered} / ${total} answered`;
+        navBtns.forEach(btn => {
+            btn.classList.toggle('answered', !!answers[btn.dataset.questionId]);
+        });
+    }
+
+    function saveAnswers() {
+        const answers = collectAnswers();
+        fetch(window.EXAM_CONFIG.saveAnswersUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ answers })
+        }).then(r => r.json()).then(() => {
+            const el = document.getElementById('save-indicator');
+            el.textContent = 'Saved';
+            el.classList.add('saved');
+            setTimeout(() => el.classList.remove('saved'), 2000);
+        });
+        updateProgress();
+    }
+
+    cards.forEach(card => {
+        card.querySelectorAll('input[type="radio"]').forEach(input => {
+            input.addEventListener('change', saveAnswers);
+        });
+    });
+
+    setInterval(saveAnswers, 30000);
+    updateProgress();
+
+    window.examSaveAnswers = saveAnswers;
+    window.examCollectAnswers = collectAnswers;
+    window.examUpdateProgress = updateProgress;
+
+    document.getElementById('submit-exam-btn').addEventListener('click', () => {
+        document.getElementById('submit-modal').classList.remove('hidden');
+    });
+    document.getElementById('cancel-submit').addEventListener('click', () => {
+        document.getElementById('submit-modal').classList.add('hidden');
+    });
+    document.getElementById('confirm-submit').addEventListener('click', () => {
+        if (window.examSubmit) window.examSubmit('manual');
+    });
+})();
+</script>
+</body>
+</html>

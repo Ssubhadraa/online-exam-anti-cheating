@@ -1,0 +1,59 @@
+{% extends "layouts/base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}
+<h1>Available Exams</h1>
+
+{% if exams %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Subject</th>
+            <th>Duration</th>
+            <th>Questions</th>
+            <th>Window</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for exam in exams %}
+        {% set attempt = attempts.get(exam.id) %}
+        <tr>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.subject.name }}</td>
+            <td>{{ exam.duration_minutes }} min</td>
+            <td>{{ exam.question_count }}</td>
+            <td>{{ exam.available_from.strftime('%Y-%m-%d %H:%M') }} – {{ exam.available_until.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>
+                {% if attempt and attempt.is_finished %}
+                    <span class="badge badge-success">Completed</span>
+                {% elif attempt %}
+                    <span class="badge badge-warning">In Progress</span>
+                {% elif exam.is_available_now() %}
+                    <span class="badge badge-info">Available</span>
+                {% else %}
+                    <span class="badge">Unavailable</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if attempt and attempt.is_finished %}
+                    <a class="btn btn-sm" href="{{ url_for('attempts.result', attempt_id=attempt.id) }}">View Result</a>
+                {% elif attempt %}
+                    <a class="btn btn-sm btn-primary" href="{{ url_for('attempts.take_exam', attempt_id=attempt.id) }}">Continue</a>
+                {% elif exam.is_available_now() %}
+                    <form method="post" action="{{ url_for('attempts.start_exam', exam_id=exam.id) }}" style="display:inline">
+                        <button type="submit" class="btn btn-sm btn-primary">Start Exam</button>
+                    </form>
+                {% else %}
+                    <span class="muted">Not in window</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No published exams yet.</p>
+{% endif %}
+{% endblock %}

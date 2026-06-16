@@ -1,0 +1,51 @@
+{% extends "layouts/base.html" %}
+{% block title %}Result — {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="result-card">
+    <h1>Exam Result</h1>
+    <h2>{{ exam.title }}</h2>
+
+    <div class="result-summary {% if attempt.passed %}passed{% else %}failed{% endif %}">
+        <div class="score-circle">
+            <span class="score-value">{{ attempt.score }}%</span>
+            <span class="score-label">Score</span>
+        </div>
+        <div class="result-details">
+            <p><strong>Status:</strong> {{ attempt.status|replace('_', ' ')|title }}</p>
+            <p><strong>Result:</strong>
+                {% if attempt.passed %}
+                    <span class="badge badge-success">Passed</span>
+                {% else %}
+                    <span class="badge badge-danger">Failed</span>
+                {% endif %}
+            </p>
+            <p><strong>Passing Score:</strong> {{ exam.passing_score }}%</p>
+            <p><strong>Violations:</strong> {{ attempt.violation_count }}</p>
+            <p><strong>Started:</strong> {{ attempt.started_at.strftime('%Y-%m-%d %H:%M') }}</p>
+            <p><strong>Submitted:</strong> {{ attempt.submitted_at.strftime('%Y-%m-%d %H:%M') if attempt.submitted_at else '—' }}</p>
+        </div>
+    </div>
+
+    <h3>Answer Review</h3>
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th>Question</th>
+                <th>Your Answer</th>
+                <th>Correct</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for answer in answer_details %}
+            <tr class="{% if answer.is_correct %}row-correct{% else %}row-incorrect{% endif %}">
+                <td>{{ answer.question.text[:80] }}{% if answer.question.text|length > 80 %}...{% endif %}</td>
+                <td>{{ answer.selected_answer or '—' }}</td>
+                <td>{{ answer.question.correct_answer }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <a class="btn btn-primary" href="{{ url_for('auth.student_dashboard') }}">Back to Dashboard</a>
+</div>
+{% endblock %}

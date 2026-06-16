@@ -1,0 +1,62 @@
+{% extends "layouts/base.html" %}
+{% block title %}Instructor Dashboard{% endblock %}
+{% block content %}
+<div class="page-header">
+    <h1>Instructor Dashboard</h1>
+    <div class="actions">
+        <a class="btn btn-primary" href="{{ url_for('questions.create_question') }}">New Question</a>
+        <a class="btn btn-primary" href="{{ url_for('exams.create_exam') }}">New Exam</a>
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-value">{{ question_count }}</span>
+        <span class="stat-label">Questions in Bank</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">{{ exams|length }}</span>
+        <span class="stat-label">Exams Created</span>
+    </div>
+</div>
+
+<h2>Your Exams</h2>
+{% if exams %}
+<table class="data-table">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Subject</th>
+            <th>Status</th>
+            <th>Attempts</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for exam in exams %}
+        <tr>
+            <td>{{ exam.title }}</td>
+            <td>{{ exam.subject.name }}</td>
+            <td><span class="badge badge-{{ exam.status }}">{{ exam.status }}</span></td>
+            <td>{{ exam.attempts.count() }}</td>
+            <td class="action-cell">
+                <a class="btn btn-sm" href="{{ url_for('exams.edit_exam', exam_id=exam.id) }}">Edit</a>
+                <a class="btn btn-sm" href="{{ url_for('exams.analytics', exam_id=exam.id) }}">Analytics</a>
+                {% if exam.status == 'draft' %}
+                <form method="post" action="{{ url_for('exams.publish_exam', exam_id=exam.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm btn-primary">Publish</button>
+                </form>
+                {% elif exam.status == 'published' %}
+                <form method="post" action="{{ url_for('exams.unpublish_exam', exam_id=exam.id) }}" style="display:inline">
+                    <button type="submit" class="btn btn-sm">Unpublish</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>No exams yet. Create your first exam.</p>
+{% endif %}
+{% endblock %}

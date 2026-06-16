@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Online Exam System{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="{{ url_for('auth.index') }}" class="logo">Online Exam</a>
+            <nav>
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'student' %}
+                        <a href="{{ url_for('auth.student_dashboard') }}">My Exams</a>
+                    {% elif current_user.role in ('instructor', 'admin') %}
+                        <a href="{{ url_for('auth.instructor_dashboard') }}">Dashboard</a>
+                        <a href="{{ url_for('questions.list_questions') }}">Questions</a>
+                        <a href="{{ url_for('exams.list_exams') }}">Exams</a>
+                    {% endif %}
+                    <span class="user-name">{{ current_user.full_name }}</span>
+                    <a href="{{ url_for('auth.logout') }}">Logout</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">Online Exam + Anti-Cheating System</div>
+    </footer>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
