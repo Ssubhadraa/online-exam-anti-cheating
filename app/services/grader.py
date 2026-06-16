@@ -5,7 +5,6 @@ from app.models import AttemptAnswer, AttemptQuestion
 
 
 def grade_attempt(attempt):
-    """Auto-grade MCQ and true/false answers for an attempt."""
     total_points = 0
     earned_points = 0
 

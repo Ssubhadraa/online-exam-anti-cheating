@@ -1,5 +1,3 @@
-"""Seed database with subjects, questions, users, and a sample exam."""
-
 import random
 from datetime import datetime, timedelta
 

@@ -263,7 +263,6 @@ h1, h2, h3 { margin-top: 0; }
 
 .muted { color: var(--muted); }
 
-/* Exam UI */
 .exam-body { background: #eef2ff; }
 
 .noscript-gate {
